@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: astral-sh/setup-uv@v6
+      - name: Format check and lint (Python tools)
+        run: |
+          uvx ruff format --check tools
+          uvx ruff check tools
+      - name: Check categories and tones
+        run: python3 tools/check_config.py
+      - name: Install SDK platform and build tools
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" > /dev/null
+      - name: Build APK (javac -Xlint:all -Werror)
+        run: ./build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: earcons-apk
+          path: build/earcons.apk

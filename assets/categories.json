@@ -1,0 +1,86 @@
+{
+  "_help": "Each category plays tones/<category>.wav|.ogg. Entries: a package, 'package/channelId' (wins over the package), or 'prefix.*'. Unlisted apps: those whose manifest declares them a game (appCategory/isGame) go to 'fun' via android_category (other manifest categories are too broad: Play Services and Clock declare 'productivity'); the rest go to 'fallback'. Put your own copy in local/categories.json (git-ignored) to replace this one at build time.",
+  "fallback": "other",
+  "android_category": {
+    "game": "fun"
+  },
+  "apps": {
+    "messages": [
+      "com.whatsapp",
+      "org.telegram.messenger",
+      "org.thoughtcrime.securesms",
+      "com.facebook.orca",
+      "com.discord",
+      "com.google.android.apps.messaging",
+      "com.samsung.android.messaging",
+      "com.google.android.dialer",
+      "com.google.android.apps.tachyon",
+      "com.instagram.android/ig_direct",
+      "com.instagram.android/ig_direct_requests",
+      "com.instagram.android/ig_direct_video_chat"
+    ],
+    "work": [
+      "com.google.android.gm",
+      "com.microsoft.office.outlook",
+      "com.microsoft.teams",
+      "com.Slack",
+      "com.google.android.calendar",
+      "com.linkedin.android",
+      "com.github.android",
+      "us.zoom.videomeetings",
+      "com.google.android.apps.docs",
+      "notion.id"
+    ],
+    "ai": [
+      "com.anthropic.claude",
+      "com.openai.chatgpt",
+      "com.google.android.apps.bard",
+      "com.google.android.apps.labs.language.tailwind",
+      "ai.perplexity.app.android",
+      "com.microsoft.copilot"
+    ],
+    "money": [
+      "com.revolut.revolut",
+      "com.paypal.android.p2pmobile",
+      "com.google.android.apps.walletnfcrel",
+      "com.transferwise.android",
+      "de.number26.android"
+    ],
+    "travel": [
+      "com.google.android.apps.maps",
+      "com.waze",
+      "com.citymapper.app.release",
+      "com.ubercab",
+      "com.booking",
+      "com.airbnb.android",
+      "com.comuto",
+      "de.flixbus.app",
+      "com.thetrainline"
+    ],
+    "life": [
+      "com.amazon.mShop.android.shopping",
+      "com.ubercab.eats",
+      "com.deliveroo.orderapp",
+      "com.google.android.keep",
+      "com.google.android.apps.chromecast.app",
+      "com.google.android.apps.adm",
+      "com.fitbit.FitbitMobile",
+      "com.google.android.apps.wellbeing"
+    ],
+    "fun": [
+      "com.instagram.android",
+      "com.twitter.android",
+      "com.zhiliaoapp.musically",
+      "com.reddit.frontpage",
+      "com.google.android.youtube",
+      "com.google.android.apps.youtube.music",
+      "com.spotify.music",
+      "com.netflix.mediaclient",
+      "com.chess",
+      "org.lichess.mobileapp",
+      "com.valvesoftware.android.steam.community",
+      "com.google.android.play.games"
+    ],
+    "other": []
+  }
+}

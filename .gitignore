@@ -1,0 +1,8 @@
+build/
+# Your own mapping and tones, laid over assets/ by build.sh. Kept out of git on purpose.
+local/
+# Written by ./device.sh enable: the phone's previous default sound.
+.previous_notification_sound
+__pycache__/
+.ruff_cache/
+.DS_Store
