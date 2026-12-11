@@ -30,6 +30,18 @@ public class EarconListener extends NotificationListenerService {
     private static final String TAG = Earcons.TAG;
     private static final long PER_APP_GAP_MS = 1000;  // the system's own per-app alert rate limit
 
+    /** Skips worth showing on the app screen: the notification would otherwise have made a sound. */
+    private static final Map<String, String> AUDIBLE_SKIPS = Map.of(
+            "dnd", "Silenced by Do Not Disturb",
+            "ringer-silent", "Phone on silent",
+            "ringer-vibrate", "Phone on vibrate",
+            "call", "Quiet during a call",
+            "host-disabled", "Muted by a connected car or watch",
+            "own-sound", "Played the app's own sound");
+
+    /** True while the system has this listener bound; read by the app screen (same process). */
+    static volatile boolean connected;
+
     private final Set<String> active = new HashSet<>();
     private final Map<String, Long> lastAlert = new HashMap<>();
     private Earcons earcons;
@@ -46,11 +58,15 @@ public class EarconListener extends NotificationListenerService {
         } catch (RuntimeException e) {
             Log.w(TAG, "could not read active notifications: " + e);
         }
+        connected = true;
+        History.changed();
         Log.i(TAG, "listener connected, " + active.size() + " active notifications");
     }
 
     @Override
     public void onListenerDisconnected() {
+        connected = false;
+        History.changed();
         Log.w(TAG, "listener disconnected, asking for a rebind");
         requestRebind(new ComponentName(this, EarconListener.class));
     }
@@ -77,26 +93,31 @@ public class EarconListener extends NotificationListenerService {
         if (skip == null) {
             lastAlert.put(pkg, SystemClock.elapsedRealtime());
             earcons.play(category);
+            History.add(new History.Entry(System.currentTimeMillis(), pkg, category, null));
+        } else if (!isUpdate && AUDIBLE_SKIPS.containsKey(skip)) {
+            History.add(new History.Entry(System.currentTimeMillis(), pkg, category, AUDIBLE_SKIPS.get(skip)));
         }
         Log.i(TAG, pkg + " ch=" + channelId + " cat=" + category + (isUpdate ? " update" : "")
                 + " -> " + (skip == null ? "PLAY" : "skip:" + skip));
     }
 
-    /** Null when the system would have played the default notification sound for this post. */
+    /**
+     * Null when the system would have played the default notification sound for this post. Any
+     * non-null result means silence; the order only decides which reason is reported, so the
+     * reasons for posts that are silent anyway come before those that silence an audible post.
+     */
     private String skipReason(StatusBarNotification sbn, Ranking r, boolean isUpdate) {
         Notification n = sbn.getNotification();
         if (sbn.getPackageName().equals(getPackageName())) return "self";
         if (!sbn.getUser().equals(Process.myUserHandle())) return "other-user";
         if (isUpdate && (n.flags & Notification.FLAG_ONLY_ALERT_ONCE) != 0) return "alert-once-update";
         if (r == null) return "no-ranking";
-        if (!r.matchesInterruptionFilter()) return "dnd";
         if (r.isSuspended()) return "suspended";
         if (r.getImportance() < NotificationManager.IMPORTANCE_DEFAULT) return "importance-" + r.getImportance();
 
         NotificationChannel channel = r.getChannel();
         Uri sound = channel == null ? null : channel.getSound();
         if (sound == null || Uri.EMPTY.equals(sound) || sound.toString().isEmpty()) return "silent-channel";
-        if (!Settings.System.DEFAULT_NOTIFICATION_URI.equals(sound)) return "own-sound";
 
         if (n.getGroup() != null) {
             boolean summary = (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0;
@@ -105,6 +126,7 @@ public class EarconListener extends NotificationListenerService {
             if (!summary && behavior == Notification.GROUP_ALERT_SUMMARY) return "group-alerts-summary";
         }
 
+        if (!r.matchesInterruptionFilter()) return "dnd";
         int ringer = audio.getRingerMode();
         if (ringer == AudioManager.RINGER_MODE_SILENT) return "ringer-silent";
         if (ringer == AudioManager.RINGER_MODE_VIBRATE) return "ringer-vibrate";
@@ -123,6 +145,8 @@ public class EarconListener extends NotificationListenerService {
         // ...and when a host such as a car or watch asks listeners to disable effects.
         int hints = getCurrentListenerHints();
         if ((hints & (HINT_HOST_DISABLE_EFFECTS | HINT_HOST_DISABLE_NOTIFICATION_EFFECTS)) != 0) return "host-disabled";
+        // The app picked its own sound for this channel: the system plays it, Earcons stays out of the way.
+        if (!Settings.System.DEFAULT_NOTIFICATION_URI.equals(sound)) return "own-sound";
 
         Long last = lastAlert.get(sbn.getPackageName());
         if (last != null && SystemClock.elapsedRealtime() - last < PER_APP_GAP_MS) return "rate-limit";

@@ -4,6 +4,16 @@
   "android_category": {
     "game": "fun"
   },
+  "descriptions": {
+    "messages": "Two notes going up",
+    "work": "Knock-knock on wood",
+    "ai": "Quick four-note sparkle",
+    "money": "Small bell, twice",
+    "travel": "Three notes going down",
+    "life": "One low bell",
+    "fun": "Two bubbly pops",
+    "other": "One soft pluck"
+  },
   "apps": {
     "messages": [
       "com.whatsapp",

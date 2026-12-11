@@ -63,6 +63,7 @@ final class Earcons {
     private final List<String[]> prefixes = new ArrayList<>();
     private final Map<String, String> androidCategory = new HashMap<>();
     private final Map<String, List<String>> members = new LinkedHashMap<>();
+    private final Map<String, String> descriptions = new HashMap<>();
     private String fallback = "other";
     private long overrideStamp = Long.MIN_VALUE;
     private String pending;
@@ -137,7 +138,15 @@ final class Earcons {
         prefixes.clear();
         androidCategory.clear();
         members.clear();
+        descriptions.clear();
         fallback = cfg.optString("fallback", "other");
+        JSONObject desc = cfg.optJSONObject("descriptions");
+        if (desc != null) {
+            for (Iterator<String> it = desc.keys(); it.hasNext(); ) {
+                String k = it.next();
+                descriptions.put(k, desc.optString(k));
+            }
+        }
         JSONObject ac = cfg.optJSONObject("android_category");
         if (ac != null) {
             for (Iterator<String> it = ac.keys(); it.hasNext(); ) {
@@ -205,6 +214,27 @@ final class Earcons {
         } catch (PackageManager.NameNotFoundException e) {
             return "unknown";
         }
+    }
+
+    /** How the category's tone sounds, from the config's optional "descriptions"; null if absent. */
+    synchronized String description(String category) {
+        String d = descriptions.get(category);
+        return d == null || d.isEmpty() ? null : d;
+    }
+
+    /** The category unlisted games go to, or null. */
+    synchronized String gamesCategory() {
+        return androidCategory.get("game");
+    }
+
+    synchronized String fallback() {
+        return fallback;
+    }
+
+    /** Length of the category's tone in ms (the fallback's when it has none). */
+    synchronized long durationMs(String category) {
+        Long d = durationsMs.get(durationsMs.containsKey(category) ? category : fallback);
+        return d == null ? 1000 : d;
     }
 
     synchronized Map<String, List<String>> members() {
