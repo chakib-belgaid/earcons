@@ -51,7 +51,6 @@ import java.util.Set;
 /** Setup status with one-tap fixes, a player for every category sound, and recent notifications. */
 public class MainActivity extends Activity {
     private static final String README_URL = "https://github.com/chakib-belgaid/earcons#readme";
-    private static final int RECENT_SHOWN = 6;
     private static final int SUMMARY_APPS = 3;
     private static final Map<String, Integer> CATEGORY_COLORS = Map.of(
             "messages", 0xFF4CC38A,
@@ -141,7 +140,8 @@ public class MainActivity extends Activity {
         renderStatus();
         content.addView(sectionTitle("Sounds", "Tap one to hear it."), marginTop(dp(32)));
         content.addView(soundsCard(), marginTop(dp(12)));
-        content.addView(sectionTitle("Recent", "Notifications since Earcons last started. Tap one to hear its sound."),
+        content.addView(sectionTitle("Recent", "Notifications that made a sound, or would have, since Earcons started. "
+                + "Tap one to hear its sound."),
                 marginTop(dp(32)));
         recentBox = vertical();
         content.addView(recentBox, marginTop(dp(12)));
@@ -426,14 +426,14 @@ public class MainActivity extends Activity {
         List<History.Entry> entries = History.recent();
         LinearLayout card = card();
         if (entries.isEmpty()) {
-            TextView t = text("Nothing yet. When a notification arrives, it shows up here with the sound it got.",
+            TextView t = text("Nothing yet. The next notification that would beep shows up here with the sound it got.",
                     15, R.color.text_secondary, 400);
             t.setPadding(dp(20), dp(18), dp(20), dp(18));
             card.addView(t);
         } else {
             PackageManager pm = getPackageManager();
             long now = System.currentTimeMillis();
-            for (int i = 0; i < Math.min(RECENT_SHOWN, entries.size()); i++) {
+            for (int i = 0; i < entries.size(); i++) {
                 if (i > 0) card.addView(divider(dp(48)));
                 card.addView(recentRow(entries.get(i), pm, now));
             }

@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="dev.chakib.earcons">
 
-    <!-- Only to read an unlisted app's Play category (ApplicationInfo.category). No network permission. -->
+    <!-- To show app names on the screen and to spot unlisted games (ApplicationInfo.category). No network permission. -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
     <application

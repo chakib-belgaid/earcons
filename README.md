@@ -27,7 +27,8 @@ around that:
    only alert once, a connected car or watch, and at most one sound per app per second.
 
 The app on the phone shows whether everything is set up (with a button to fix what isn't), plays each
-sound so you can learn them, and lists recent notifications with the sound each one got.
+sound so you can learn them, and lists the last six notifications that made a sound (or would have),
+with the sound each one got or why it stayed quiet.
 
 **Nothing OS:** setting the default sound to "None" is not enough there. Nothing's generative notification
 sounds take over every app that uses the default. `./device.sh enable` turns them off.
@@ -51,8 +52,13 @@ Fun even when they are not listed.
 ## Install
 
 You need an Android 11+ phone with [wireless or USB debugging](https://developer.android.com/tools/adb) on,
-and on your computer: `adb`, JDK 17, and the Android SDK with platform `android-36` and build-tools
-`36.0.0` (`ANDROID_HOME` pointing at it; Android Studio installs all of this). No Gradle.
+and on your computer:
+
+- `adb`, `zip`, and JDK 17 with `javac` and `keytool` on your `PATH`
+- the Android SDK with platform `android-36` and build-tools `36.0.0`, and `ANDROID_HOME` pointing at it
+  (Android Studio's SDK Manager installs both; set `ANDROID_HOME` yourself)
+
+No Gradle.
 
 ```bash
 git clone https://github.com/chakib-belgaid/earcons && cd earcons
@@ -76,9 +82,15 @@ phone: the card at the top should say *Earcons is on*. Tap each sound once to le
 
 ## Make it yours
 
-**Your own list and sounds.** Copy `assets/categories.json` to `local/categories.json` and edit it. A tone in
-`local/tones/<category>.wav` (or `.ogg`) replaces the bundled one. `local/` is git-ignored; `./build.sh`
-lays it over `assets/` (`NO_LOCAL=1 ./build.sh` builds the stock defaults).
+**Your own list and sounds.** Start from a copy of the default list:
+
+```bash
+mkdir -p local/tones && cp assets/categories.json local/categories.json
+```
+
+Edit `local/categories.json`. A tone in `local/tones/<category>.wav` (or `.ogg`) replaces the bundled one.
+`local/` is git-ignored; `./build.sh` lays it over `assets/` (`NO_LOCAL=1 ./build.sh` builds the stock
+defaults).
 
 **Without rebuilding.** Push a config or tones to the phone; Earcons re-reads them on the next notification:
 
@@ -121,7 +133,7 @@ uv run --with pillow python tools/make_icon.py
 
 Earcons has no internet permission. It reads which app sent a notification and how the system would
 treat it (channel, importance, flags), never what the notification says. The recent list on its screen
-is kept in memory only and is gone when the app restarts. It asks to see all installed apps
+keeps the last six entries in memory only and is gone when the app restarts. It asks to see all installed apps
 (`QUERY_ALL_PACKAGES`) to show app names and to recognise games.
 
 ## Limits
@@ -136,14 +148,16 @@ is kept in memory only and is gone when the app restarts. It asks to see all ins
   for reasons not found. Sounds that apps targeting Android 7 or older set per notification are not
   detected. Calls are detected through the audio mode, so a VoIP app that rings without changing it can
   still get a sound.
+- Setup needs a computer once: `./device.sh enable` puts the silent sound file on the phone. Without it,
+  the app's "Open sound settings" button has no `Earcons_silent` to pick.
 - Not direct-boot aware: before the first unlock after a reboot, default-sound notifications are silent.
 - Developed and tested on a Nothing Phone (3); Glyph light behaviour with the silent default was not checked.
 
 ## Development
 
-CI runs on every push: `uvx ruff format --check tools`, `uvx ruff check tools`,
-`python3 tools/check_config.py` (config and tones), and `./build.sh`, which compiles with
-`javac -Xlint:all -Werror`. Each run uploads the APK as an artifact. That APK is signed with a throwaway
+CI runs on every push and pull request: `uvx ruff format --check tools`, `uvx ruff check tools`,
+`python3 tools/check_config.py` (config, tones and descriptions), and `./build.sh`, which compiles with
+`javac -Xlint:all,-options -Werror`. Each run uploads the APK as an artifact. That APK is signed with a throwaway
 key, so installing it over a locally built one needs `./device.sh uninstall` first.
 
 ## License

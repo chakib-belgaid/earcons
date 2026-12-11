@@ -28,7 +28,8 @@ final class History {
         }
     }
 
-    private static final int MAX = 12;
+    /** How many entries are kept, all of them shown on the app screen. */
+    static final int MAX = 6;
     private static final ArrayDeque<Entry> entries = new ArrayDeque<>();
     private static final List<Runnable> listeners = new CopyOnWriteArrayList<>();
     private static final Handler main = new Handler(Looper.getMainLooper());

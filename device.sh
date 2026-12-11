@@ -9,6 +9,13 @@ LISTENER=$PKG/.EarconListener
 RECEIVER=$PKG/.AdbReceiver
 SAVED=.previous_notification_sound   # the default sound before `enable`, for `disable`
 
+# Nothing OS: with generative notification sounds on, every default-sound channel plays a generated tone
+# whatever notification_sound says. Other phones don't have this setting, so leave them alone.
+nothing_generative_off() {
+  [ "$(adb shell settings get secure nt_generative_notification_enable | tr -d '\r')" = null ] \
+    || adb shell settings put secure nt_generative_notification_enable 0
+}
+
 case "${1:-}" in
   install)
     adb install -r build/earcons.apk ;;
@@ -28,15 +35,13 @@ case "${1:-}" in
     done
     [ -n "$id" ] || { echo "Earcons_silent.wav was not indexed by the media provider" >&2; exit 1; }
     adb shell "settings put system notification_sound 'content://media/external/audio/media/$id?title=Earcons_silent'"
-    # Nothing OS: with generative notification sounds on, every default-sound channel plays a generated tone
-    # whatever notification_sound says. Picking a specific sound in Nothing's own picker also turns this off.
-    adb shell settings put secure nt_generative_notification_enable 0
+    nothing_generative_off
     echo "listener on; default notification sound set to Earcons_silent (was: $(cat "$SAVED" 2>/dev/null || echo unknown))" ;;
   disable)
     adb shell cmd notification disallow_listener "$LISTENER"
     if [ -s "$SAVED" ]; then
       adb shell "settings put system notification_sound '$(cat "$SAVED")'"
-      adb shell settings put secure nt_generative_notification_enable 0   # a specific sound was picked before
+      nothing_generative_off   # picking a specific sound in Nothing's picker turns it off too
       echo "default notification sound restored to $(cat "$SAVED")"
       rm -f "$SAVED"   # the next enable records whatever is set then
     else
@@ -51,7 +56,9 @@ case "${1:-}" in
     adb logcat -v time -s Earcons ;;
   status)
     adb shell settings get system notification_sound
-    adb shell dumpsys notification | grep -q "ComponentInfo{$PKG/" \
+    # Only the "Live notification listeners" list has "ComponentInfo{...} (user N): <binder>" lines;
+    # the approved-listener lists name the component too, bound or not.
+    adb shell dumpsys notification | grep -qE "ComponentInfo\{$PKG/[^}]*EarconListener\} \(user [0-9]+\): " \
       && echo "listener: bound" || echo "listener: NOT bound" ;;
   *)
     sed -n '2p' "$SELF"; exit 1 ;;

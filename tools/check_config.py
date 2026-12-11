@@ -1,7 +1,8 @@
 """Check assets/categories.json (and local/categories.json when present) before a build.
 
 Fails when the JSON is malformed, an entry is not a string, a package sits in two
-categories, or a category has no tone in assets/tones or local/tones.
+categories, a category has no tone in assets/tones or local/tones, or a description
+is not text for an existing category.
 
 Run: python3 tools/check_config.py
 """
@@ -55,9 +56,14 @@ def check(path: Path, tone_dirs: list[Path]) -> list[str]:
             errors.append(f"{path}: no tone for '{category}' in " + " or ".join(str(d) for d in tone_dirs))
 
     descriptions = cfg.get("descriptions", {})
-    for category in descriptions:
+    if not isinstance(descriptions, dict):
+        errors.append(f"{path}: 'descriptions' must be an object of category -> text")
+        descriptions = {}
+    for category, text in descriptions.items():
         if category not in categories:
             errors.append(f"{path}: descriptions.{category} names no category")
+        if not isinstance(text, str):
+            errors.append(f"{path}: descriptions.{category} must be a string, got {text!r}")
     return errors
 
 
