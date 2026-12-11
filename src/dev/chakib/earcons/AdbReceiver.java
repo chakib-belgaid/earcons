@@ -13,11 +13,25 @@ import android.util.Log;
  *   am broadcast -a dev.chakib.earcons.PLAY --es package com.whatsapp -n dev.chakib.earcons/.AdbReceiver
  *   (add --ez dry true to only log the category)
  *   am broadcast -a dev.chakib.earcons.RELOAD -n dev.chakib.earcons/.AdbReceiver
+ *   am broadcast -a dev.chakib.earcons.EVENT_LOG --ez on true -n dev.chakib.earcons/.AdbReceiver
+ *   am broadcast -a dev.chakib.earcons.EVENT_LOG --ez delete true -n dev.chakib.earcons/.AdbReceiver
  */
 public class AdbReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         Earcons earcons = Earcons.get(context);
+        if ("dev.chakib.earcons.EVENT_LOG".equals(intent.getAction())) {
+            EventLog log = EventLog.get(context);
+            if (intent.getBooleanExtra("delete", false)) {
+                log.delete();
+                Log.i(Earcons.TAG, "event log deleted");
+            } else if (intent.hasExtra("on")) {
+                log.setEnabled(intent.getBooleanExtra("on", false));
+            } else {
+                Log.w(Earcons.TAG, "EVENT_LOG needs --ez on true|false or --ez delete true");
+            }
+            return;
+        }
         if ("dev.chakib.earcons.RELOAD".equals(intent.getAction())) {
             earcons.reload();
             Log.i(Earcons.TAG, "reloaded: " + earcons.members().keySet());

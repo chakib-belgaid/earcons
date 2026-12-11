@@ -2,6 +2,7 @@ package dev.chakib.earcons;
 
 import android.animation.LayoutTransition;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
@@ -39,6 +40,7 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
 
 import java.util.ArrayList;
@@ -84,6 +86,8 @@ public class MainActivity extends Activity {
     private LinearLayout content;
     private LinearLayout statusBox;
     private LinearLayout recentBox;
+    private TextView logStatus;
+    private View logDelete;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -146,12 +150,14 @@ public class MainActivity extends Activity {
         recentBox = vertical();
         content.addView(recentBox, marginTop(dp(12)));
         renderRecent();
+        content.addView(logSection(), marginTop(dp(32)));
         content.addView(footer(), marginTop(dp(32)));
     }
 
     private void renderLive() {
         renderStatus();
         renderRecent();
+        renderLog();
     }
 
     private View header() {
@@ -481,6 +487,73 @@ public class MainActivity extends Activity {
         row.setContentDescription(app + ", " + what + ", " + when + ". Play the " + displayName(e.category) + " sound.");
         row.setOnClickListener(v -> earcons.play(e.category));
         return row;
+    }
+
+    private View logSection() {
+        EventLog log = EventLog.get(this);
+        LinearLayout box = vertical();
+        box.addView(sectionTitle("Learning log", "A private record of when notifications arrive and how you deal with "
+                + "them (tap, swipe, snooze), never what they say. It stays on this phone and is for tuning sounds "
+                + "to what matters to you later."));
+
+        LinearLayout card = card();
+        LinearLayout row = horizontal();
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(60));
+        row.setPadding(dp(20), dp(8), dp(16), dp(8));
+        row.setBackground(ripple(null));
+        TextView label = text("Keep the log", 16, R.color.text, 500);
+        row.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        Switch toggle = new Switch(this);
+        toggle.setChecked(log.enabled());
+        toggle.setContentDescription("Keep the learning log");
+        toggle.setOnCheckedChangeListener((v, on) -> {
+            log.setEnabled(on);
+            renderLog();
+        });
+        row.addView(toggle);
+        row.setOnClickListener(v -> toggle.toggle());
+        card.addView(row);
+        card.addView(divider(dp(20)));
+        logStatus = text("", 14, R.color.text_secondary, 400);
+        logStatus.setPadding(dp(20), dp(12), dp(20), dp(16));
+        card.addView(logStatus);
+        box.addView(card, marginTop(dp(12)));
+
+        Button delete = pillButton("Delete the log", false);
+        delete.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("Delete the log?")
+                .setMessage(log.posts() + (log.posts() == 1 ? " recorded notification" : " recorded notifications")
+                        + " will be removed from this phone. This can't be undone.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Delete", (d, w) -> {
+                    log.delete();
+                    renderLog();
+                })
+                .show());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44));
+        lp.topMargin = dp(12);
+        box.addView(delete, lp);
+        logDelete = delete;
+        renderLog();
+        return box;
+    }
+
+    private void renderLog() {
+        if (logStatus == null) return;
+        EventLog log = EventLog.get(this);
+        logStatus.setText(logStatusText(log));
+        logDelete.setVisibility(log.posts() > 0 ? View.VISIBLE : View.GONE);
+    }
+
+    private String logStatusText(EventLog log) {
+        long posts = log.posts();
+        if (posts == 0) {
+            return log.enabled() ? "On. Nothing recorded yet." : "Off. Nothing recorded.";
+        }
+        String since = DateUtils.formatDateTime(this, log.since(), DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_MONTH);
+        return posts + (posts == 1 ? " notification" : " notifications") + " recorded since " + since
+                + (log.enabled() ? "" : " (paused)") + ". Copy it to a computer with ./device.sh pull-log.";
     }
 
     private View footer() {

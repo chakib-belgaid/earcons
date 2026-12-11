@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.content.ComponentName;
 import android.media.AudioManager;
 import android.net.Uri;
+import android.os.PowerManager;
 import android.os.Process;
 import android.os.SystemClock;
 import android.provider.Settings;
@@ -72,8 +73,13 @@ public class EarconListener extends NotificationListenerService {
     }
 
     @Override
-    public void onNotificationRemoved(StatusBarNotification sbn) {
+    public void onNotificationRemoved(StatusBarNotification sbn, RankingMap rankingMap, int reason) {
         active.remove(sbn.getKey());
+        Notification n = sbn.getNotification();
+        boolean ongoing = (n.flags & (Notification.FLAG_ONGOING_EVENT | Notification.FLAG_FOREGROUND_SERVICE)) != 0;
+        if (!ongoing && !sbn.getPackageName().equals(getPackageName())) {
+            EventLog.get(this).remove(System.currentTimeMillis(), sbn.getKey(), sbn.getPackageName(), n.getChannelId(), reason);
+        }
     }
 
     @Override
@@ -90,12 +96,16 @@ public class EarconListener extends NotificationListenerService {
         String category = earcons.categorize(pkg, channelId);
 
         String skip = skipReason(sbn, ranked ? ranking : null, isUpdate);
+        long now = System.currentTimeMillis();
+        boolean record = skip == null || (!isUpdate && AUDIBLE_SKIPS.containsKey(skip));
         if (skip == null) {
             lastAlert.put(pkg, SystemClock.elapsedRealtime());
             earcons.play(category);
-            History.add(new History.Entry(System.currentTimeMillis(), pkg, category, null));
-        } else if (!isUpdate && AUDIBLE_SKIPS.containsKey(skip)) {
-            History.add(new History.Entry(System.currentTimeMillis(), pkg, category, AUDIBLE_SKIPS.get(skip)));
+        }
+        if (record) {
+            boolean screenOn = getSystemService(PowerManager.class).isInteractive();
+            EventLog.get(this).post(now, sbn.getKey(), pkg, channelId, category, skip == null ? "play" : skip, screenOn);
+            History.add(new History.Entry(now, pkg, category, skip == null ? null : AUDIBLE_SKIPS.get(skip)));  // re-renders
         }
         Log.i(TAG, pkg + " ch=" + channelId + " cat=" + category + (isUpdate ? " update" : "")
                 + " -> " + (skip == null ? "PLAY" : "skip:" + skip));

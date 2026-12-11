@@ -39,6 +39,7 @@
             <intent-filter>
                 <action android:name="dev.chakib.earcons.PLAY" />
                 <action android:name="dev.chakib.earcons.RELOAD" />
+                <action android:name="dev.chakib.earcons.EVENT_LOG" />
             </intent-filter>
         </receiver>
     </application>

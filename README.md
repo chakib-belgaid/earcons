@@ -10,7 +10,7 @@ you know what kind of app wants you before you look at the phone.
 <p>
   <img src="docs/screenshot-light.png" width="300" alt="Earcons screen in light mode: setup status, then the list of sounds">
   &nbsp;
-  <img src="docs/screenshot-dark.png" width="300" alt="Earcons screen in dark mode, scrolled down: the last sounds, the recent list and the README link">
+  <img src="docs/screenshot-dark.png" width="300" alt="Earcons screen in dark mode, scrolled down: the recent list, the learning log switch and the README link">
 </p>
 
 ## How it works
@@ -126,15 +126,54 @@ uv run --with pillow python tools/make_icon.py
 | `./device.sh play messages` | Plays one category's sound on the phone |
 | `./device.sh log` | Live decisions: `<package> ch=<channel> cat=<category> -> PLAY` or `skip:<reason>` |
 | `./device.sh status` | Shows the default sound and whether the listener is bound |
+| `./device.sh log-on` / `log-off` | Turns the learning log on or off (same as the switch in the app) |
+| `./device.sh pull-log` | Copies the learning log to `local/events.csv` |
+| `./device.sh delete-log` | Deletes the learning log on the phone (same as the button in the app) |
 | `./device.sh disable` | Puts back the previous default sound and revokes notification access |
 | `./device.sh uninstall` | `disable`, then removes the app |
+
+## Learning log
+
+Off unless you turn it on, with the switch at the bottom of the app or `./device.sh log-on`. While it
+is on, Earcons writes one line each time a notification that would make a sound arrives, and one each
+time a notification leaves the shade, to a CSV on the phone:
+
+```
+time_ms,event,id,package,channel,category,decision,screen_on,reason
+1765478400000,post,3fa91c02b7e4,com.whatsapp,chat 4,messages,play,0,
+1765478520000,remove,3fa91c02b7e4,com.whatsapp,chat 4,,,,click
+```
+
+- `decision`: `play`, or why it stayed quiet (`dnd`, `ringer-vibrate`, ...).
+- `reason`: how it left the shade: `click` (tapped), `cancel` (swiped), `cancel_all`, `snoozed`,
+  `app_cancel` (the app removed it, often because you opened the app another way), `timeout`, ...
+- `id`: a salted hash of the notification's key, so removals can be matched to arrivals without
+  storing the key, which can contain contact ids.
+- Never the title, the text or who it is from. A channel name can still say a lot on its own (some
+  messaging apps make one channel per chat).
+
+The file is `/sdcard/Android/data/dev.chakib.earcons/files/events.csv`. It is rotated at 10 MB, keeping one
+older file. To look at it on a computer:
+
+```bash
+./device.sh pull-log                       # -> local/events.csv (git-ignored)
+python3 tools/log_summary.py               # per app: tapped, handled in the app, swiped, snoozed, delays
+python3 tools/log_summary.py --by channel --min 5
+```
+
+"Delete the log" in the app removes both files and picks a new salt.
+
+The point is to learn, later, which notifications you act on quickly and which you ignore, so the
+sound can say how much something matters to you as well as which app it came from. Nothing reads the
+log yet.
 
 ## Privacy
 
 Earcons has no internet permission. It reads which app sent a notification and how the system would
 treat it (channel, importance, flags), never what the notification says. The recent list on its screen
-keeps the last six entries in memory only and is gone when the app restarts. It asks to see all installed apps
-(`QUERY_ALL_PACKAGES`) to show app names and to recognise games.
+keeps the last six entries in memory only and is gone when the app restarts. The learning log, when you
+turn it on, stays on the phone until you pull or delete it (see above). It asks to see all installed
+apps (`QUERY_ALL_PACKAGES`) to show app names and to recognise games.
 
 ## Limits
 
@@ -156,7 +195,8 @@ keeps the last six entries in memory only and is gone when the app restarts. It 
 ## Development
 
 CI runs on every push and pull request: `uvx ruff format --check tools`, `uvx ruff check tools`,
-`python3 tools/check_config.py` (config, tones and descriptions), and `./build.sh`, which compiles with
+`python3 tools/check_config.py` (config, tones and descriptions), the log summary tests
+(`python3 -m unittest discover -s tools`), and `./build.sh`, which compiles with
 `javac -Xlint:all,-options -Werror`. Each run uploads the APK as an artifact. That APK is signed with a throwaway
 key, so installing it over a locally built one needs `./device.sh uninstall` first.
 

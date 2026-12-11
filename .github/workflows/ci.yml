@@ -20,6 +20,8 @@ jobs:
           uvx ruff check tools
       - name: Check categories and tones
         run: python3 tools/check_config.py
+      - name: Test the log summary
+        run: python3 -m unittest discover -s tools
       - name: Install SDK platform and build tools
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true

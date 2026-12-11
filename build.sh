@@ -9,8 +9,8 @@ SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 BT="$SDK/build-tools/${BUILD_TOOLS:-36.0.0}"
 ANDROID_JAR="$SDK/platforms/${PLATFORM:-android-36}/android.jar"
 KEYSTORE="${KEYSTORE:-$HOME/.android/debug.keystore}"
-VERSION_CODE=3
-VERSION_NAME=0.2.1
+VERSION_CODE=4
+VERSION_NAME=0.3.0
 OUT=build
 
 rm -rf "$OUT"

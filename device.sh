@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Phone-side helpers for Earcons. Usage: ./device.sh install|enable|disable|uninstall|play <category>|log|status
+# Phone-side helpers for Earcons. Usage: ./device.sh install|enable|disable|uninstall|play <category>|log|status|log-on|log-off|pull-log|delete-log
 set -euo pipefail
 cd "$(dirname "$0")"
 SELF="$PWD/$(basename "$0")"
@@ -8,6 +8,7 @@ PKG=dev.chakib.earcons
 LISTENER=$PKG/.EarconListener
 RECEIVER=$PKG/.AdbReceiver
 SAVED=.previous_notification_sound   # the default sound before `enable`, for `disable`
+EVENTS=/sdcard/Android/data/$PKG/files   # the learning log (see EventLog.java)
 
 # Nothing OS: with generative notification sounds on, every default-sound channel plays a generated tone
 # whatever notification_sound says. A Nothing phone that never touched the setting may not have the key
@@ -59,6 +60,24 @@ case "${1:-}" in
     adb shell am broadcast -a $PKG.PLAY --es category "${2:?category}" -n "$RECEIVER" >/dev/null ;;
   log)
     adb logcat -v time -s Earcons ;;
+  log-on|log-off)
+    on=$([ "$1" = log-on ] && echo true || echo false)
+    adb shell am broadcast -a $PKG.EVENT_LOG --ez on "$on" -n "$RECEIVER" >/dev/null
+    echo "learning log ${1#log-}" ;;
+  delete-log)
+    adb shell am broadcast -a $PKG.EVENT_LOG --ez delete true -n "$RECEIVER" >/dev/null
+    echo "learning log deleted on the phone (local/events.csv is kept)" ;;
+  pull-log)
+    # One CSV, oldest first: the rotated file (if any) without its header, then the current one.
+    mkdir -p local
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    adb pull "$EVENTS/events.csv" "$tmp/events.csv" >/dev/null 2>&1 \
+      || { echo "no log on the phone yet: turn it on (in the app or ./device.sh log-on) and wait for a notification" >&2; exit 1; }
+    adb pull "$EVENTS/events.1.csv" "$tmp/events.1.csv" >/dev/null 2>&1 || true
+    { head -1 "$tmp/events.csv"; [ -f "$tmp/events.1.csv" ] && tail -n +2 "$tmp/events.1.csv"; tail -n +2 "$tmp/events.csv"; } \
+      > local/events.csv
+    echo "local/events.csv: $(($(wc -l < local/events.csv) - 1)) events" ;;
   status)
     adb shell settings get system notification_sound
     # Only the "Live notification listeners" list has "ComponentInfo{...} (user N): <binder>" lines;
