@@ -55,8 +55,8 @@ You need an Android 11+ phone with [wireless or USB debugging](https://developer
 and on your computer:
 
 - `adb`, `zip`, and JDK 17 with `javac` and `keytool` on your `PATH`
-- the Android SDK with platform `android-36` and build-tools `36.0.0`, and `ANDROID_HOME` pointing at it
-  (Android Studio's SDK Manager installs both; set `ANDROID_HOME` yourself)
+- the Android SDK with platform `android-36` and build-tools `36.0.0` (Android Studio's SDK Manager
+  installs both); `build.sh` finds it through `ANDROID_HOME`, or at `~/Library/Android/sdk` when that is unset
 
 No Gradle.
 

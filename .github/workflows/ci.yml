@@ -24,7 +24,7 @@ jobs:
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" > /dev/null
-      - name: Build APK (javac -Xlint:all -Werror)
+      - name: Build APK (javac -Xlint:all,-options -Werror)
         run: ./build.sh
       - uses: actions/upload-artifact@v4
         with:

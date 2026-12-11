@@ -10,10 +10,15 @@ RECEIVER=$PKG/.AdbReceiver
 SAVED=.previous_notification_sound   # the default sound before `enable`, for `disable`
 
 # Nothing OS: with generative notification sounds on, every default-sound channel plays a generated tone
-# whatever notification_sound says. Other phones don't have this setting, so leave them alone.
+# whatever notification_sound says. A Nothing phone that never touched the setting may not have the key
+# yet (and treat that as on), so go by brand; other phones are left alone unless they have the key.
 nothing_generative_off() {
-  [ "$(adb shell settings get secure nt_generative_notification_enable | tr -d '\r')" = null ] \
-    || adb shell settings put secure nt_generative_notification_enable 0
+  brand=$(adb shell getprop ro.product.brand | tr -d '\r')
+  case "$brand" in
+    [Nn]othing) ;;
+    *) [ "$(adb shell settings get secure nt_generative_notification_enable | tr -d '\r')" != null ] || return 0 ;;
+  esac
+  adb shell settings put secure nt_generative_notification_enable 0
 }
 
 case "${1:-}" in
