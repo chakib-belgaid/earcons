@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Light theme tokens. Neutrals lean toward the icon's ink blue; values-night overrides the same names. -->
+<resources>
+    <color name="bg">#F4F4F7</color>
+    <color name="surface">#FDFDFE</color>
+    <color name="line">#E3E3EA</color>
+    <color name="text">#1A1B23</color>
+    <color name="text_secondary">#5C5E6B</color>
+    <color name="ok">#1E8550</color>
+    <color name="warn">#B4530A</color>
+    <color name="accent">#3E4FD0</color>
+    <color name="on_accent">#FDFDFE</color>
+    <!-- Glyph colour inside the category discs, same in both themes. -->
+    <color name="ink">#16171F</color>
+    <bool name="light_bars">true</bool>
+</resources>

@@ -9,12 +9,12 @@ SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 BT="$SDK/build-tools/${BUILD_TOOLS:-36.0.0}"
 ANDROID_JAR="$SDK/platforms/${PLATFORM:-android-36}/android.jar"
 KEYSTORE="${KEYSTORE:-$HOME/.android/debug.keystore}"
-VERSION_CODE=1
-VERSION_NAME=0.1.0
+VERSION_CODE=2
+VERSION_NAME=0.2.0
 OUT=build
 
 rm -rf "$OUT"
-mkdir -p "$OUT/classes" "$OUT/dex"
+mkdir -p "$OUT/classes" "$OUT/dex" "$OUT/gen"
 
 # Bundled assets, with local/ laid over them.
 cp -R assets "$OUT/assets"
@@ -29,12 +29,15 @@ if [ -d local ] && [ "${NO_LOCAL:-0}" != 1 ]; then
   echo "using local/ overrides"
 fi
 
+# Resources (icon, colours, theme, glyphs) compile to flat files; link also writes R.java.
 # Tones must stay uncompressed so SoundPool can open them as asset file descriptors.
+"$BT/aapt2" compile --dir res -o "$OUT/res.zip"
 "$BT/aapt2" link -o "$OUT/unaligned.apk" -I "$ANDROID_JAR" --manifest AndroidManifest.xml -A "$OUT/assets" \
+  --java "$OUT/gen" "$OUT/res.zip" \
   --min-sdk-version 30 --target-sdk-version 36 --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
   -0 wav -0 ogg
 
-javac --release 11 -Xlint:all,-options -Werror -classpath "$ANDROID_JAR" -d "$OUT/classes" $(find src -name '*.java')
+javac --release 11 -Xlint:all,-options -Werror -classpath "$ANDROID_JAR" -d "$OUT/classes" $(find src "$OUT/gen" -name '*.java')
 "$BT/d8" --min-api 30 --lib "$ANDROID_JAR" --output "$OUT/dex" $(find "$OUT/classes" -name '*.class')
 (cd "$OUT/dex" && zip -q -j ../unaligned.apk classes.dex)
 
