@@ -1,83 +1,151 @@
+<img src="docs/icon.png" width="96" alt="Earcons icon: three beamed notes with coral, amber and teal heads">
+
 # Earcons
 
-One notification tone per app category on an unrooted Android phone (Android 11+; developed on a Nothing Phone (3)).
+**A different notification sound for each kind of app on Android. No root needed.**
+
+Messages chirp up, work knocks on wood, money rings a small bell, travel steps down three notes. After a day
+you know what kind of app wants you before you look at the phone.
+
+<p>
+  <img src="docs/screenshot-light.png" width="300" alt="Earcons screen in light mode: setup status, then the list of sounds">
+  &nbsp;
+  <img src="docs/screenshot-dark.png" width="300" alt="Earcons screen in dark mode, scrolled down: the last sounds, the recent list and the README link">
+</p>
 
 ## How it works
 
-Without root, adb can't change the sound of another app's notification channels, and WhatsApp and Telegram
-create a new channel for every chat anyway. So:
+Android lets each app choose its own notification sound, and an unrooted phone gives no way to change
+another app's sounds (WhatsApp and Telegram even make a new sound setting for every chat). Earcons works
+around that:
 
-1. The phone's default notification sound is set to `Earcons_silent` (50 ms of silence). Every channel that
-   uses the default sound goes quiet. Channels that set their own sound (Outlook, call ringtones) keep it.
-2. `EarconListener` (a notification listener) sees each notification. If the system would have played the
-   default sound for it, Earcons plays that app's category tone. It copies the main system rules: DND,
-   silent or vibrate mode, low-importance or silent channels, alert-once updates, grouped children/summaries,
-   ringing or active calls, car/watch hosts that disable effects, and one alert per app per second.
+1. Your phone's default notification sound becomes `Earcons_silent`, 50 ms of silence. Every app that uses
+   the default sound goes quiet. Apps that picked their own sound keep it.
+2. Earcons listens for notifications. Whenever the phone would have played the default sound, Earcons plays
+   the sound for that app's category instead. It follows the phone's own rules for when to stay quiet:
+   Do Not Disturb, silent and vibrate mode, calls, silent or low-priority notifications, updates that should
+   only alert once, a connected car or watch, and at most one sound per app per second.
 
-On Nothing OS, setting the default to "None" isn't enough: Nothing's generative notification sound
-(`secure nt_generative_notification_enable`) takes over every default-sound channel. `enable` turns it off.
+The app on the phone shows whether everything is set up (with a button to fix what isn't), plays each
+sound so you can learn them, and lists recent notifications with the sound each one got.
 
-## Categories
+**Nothing OS:** setting the default sound to "None" is not enough there. Nothing's generative notification
+sounds take over every app that uses the default. `./device.sh enable` turns them off.
 
-| category | sound | apps (see `assets/categories.json`) |
+## Sounds
+
+| Category | Sound | Apps in the default list |
 |---|---|---|
-| messages | marimba, 2 notes rising | WhatsApp, Telegram, Signal, Messenger, Discord, SMS, Phone, Meet, Instagram DMs |
-| work | woodblock knock-knock | Gmail, Outlook, Teams, Slack, Calendar, LinkedIn, GitHub, Zoom, Drive, Notion |
-| ai | glassy 4-note arpeggio | Claude, ChatGPT, Gemini, NotebookLM, Perplexity, Copilot |
-| money | small bell ting-ting | Revolut, PayPal, Wallet, Wise, N26 |
-| travel | vibraphone, 3 notes falling | Maps, Waze, Citymapper, Uber, Booking, Airbnb, BlaBlaCar, FlixBus, Trainline |
-| life | one low bell | Amazon, Uber Eats, Deliveroo, Keep, Home, Find Hub, Fitbit, Digital Wellbeing |
-| fun | two bubbly pops | Instagram feed, X, TikTok, Reddit, YouTube, Spotify, Netflix, chess, Steam, games |
-| other | one soft kalimba pluck | everything not listed |
+| Messages | marimba, two notes going up | WhatsApp, Telegram, Signal, Messenger, Discord, Google and Samsung Messages, Phone, Meet, Instagram DMs |
+| Work | woodblock knock-knock | Gmail, Outlook, Teams, Slack, Calendar, LinkedIn, GitHub, Zoom, Drive, Notion |
+| AI | quick four-note sparkle | Claude, ChatGPT, Gemini, NotebookLM, Perplexity, Copilot |
+| Money | small bell, twice | Revolut, PayPal, Google Wallet, Wise, N26 |
+| Travel | vibraphone, three notes going down | Maps, Waze, Citymapper, Uber, Booking.com, Airbnb, BlaBlaCar, FlixBus, Trainline |
+| Life | one low bell | Amazon, Uber Eats, Deliveroo, Keep, Google Home, Find Hub, Fitbit, Digital Wellbeing |
+| Fun | two bubbly pops | Instagram feed, X, TikTok, Reddit, YouTube, YouTube Music, Spotify, Netflix, Chess.com, Lichess, Steam, Play Games, and any game |
+| Other | one soft pluck | every app not listed |
 
-Unlisted apps whose manifest declares them a game go to `fun`; every other unlisted app goes to `other`.
+The list lives in [`assets/categories.json`](assets/categories.json). Apps that say they are a game go to
+Fun even when they are not listed.
+
+## Install
+
+You need an Android 11+ phone with [wireless or USB debugging](https://developer.android.com/tools/adb) on,
+and on your computer: `adb`, JDK 17, and the Android SDK with platform `android-36` and build-tools
+`36.0.0` (`ANDROID_HOME` pointing at it; Android Studio installs all of this). No Gradle.
+
+```bash
+git clone https://github.com/chakib-belgaid/earcons && cd earcons
+```
+
+```bash
+./build.sh
+```
+
+```bash
+./device.sh install
+```
+
+```bash
+./device.sh enable
+```
+
+`enable` grants Earcons notification access, sets the silent default sound (it remembers the old one for
+`disable`) and, on Nothing OS, turns off generative notification sounds. Then open **Earcons** on the
+phone: the card at the top should say *Earcons is on*. Tap each sound once to learn it.
+
+## Make it yours
+
+**Your own list and sounds.** Copy `assets/categories.json` to `local/categories.json` and edit it. A tone in
+`local/tones/<category>.wav` (or `.ogg`) replaces the bundled one. `local/` is git-ignored; `./build.sh`
+lays it over `assets/` (`NO_LOCAL=1 ./build.sh` builds the stock defaults).
+
+**Without rebuilding.** Push a config or tones to the phone; Earcons re-reads them on the next notification:
+
+```bash
+adb push local/categories.json /sdcard/Android/data/dev.chakib.earcons/files/categories.json
+```
+
+Tones go in `/sdcard/Android/data/dev.chakib.earcons/files/tones/<category>.wav` (or `.ogg`).
+
+**Entries** in a category's list are a package name (`com.whatsapp`), a package and one of its notification
+channels (`com.instagram.android/ig_direct`, which wins over the package alone), or a prefix
+(`eu.kanade.tachiyomi.extension.*`). To find an app's package and channel, watch `./device.sh log` while
+it notifies. Optional `descriptions` give each category the subtitle shown in the app. A new category
+needs a tone with its name.
+
+**Regenerate the sounds or the icon:**
+
+```bash
+uv run --with numpy python tools/make_tones.py
+```
+
+```bash
+uv run --with pillow python tools/make_icon.py
+```
 
 ## Commands
 
-```bash
-./build.sh                     # needs Android SDK platform 36 + build-tools 36.0.0, JDK 17
-                               # tones are prebuilt; regenerate: uv run --with numpy python tools/make_tones.py
-./device.sh install            # install/update the APK (keeps notification access)
-./device.sh enable             # notification access + silent default + generative sound off
-./device.sh play messages      # hear one category
-./device.sh log                # live decisions: "<pkg> ch=<channel> cat=<category> -> PLAY | skip:<reason>"
-./device.sh status
-./device.sh disable            # restore the previous default sound (generative off) and revoke access
-./device.sh uninstall          # disable, then remove the app
-```
+| Command | What it does |
+|---|---|
+| `./build.sh` | Builds `build/earcons.apk` with the bare SDK tools |
+| `./device.sh install` | Installs or updates the app (keeps notification access) |
+| `./device.sh enable` | Notification access, silent default sound, Nothing generative sounds off |
+| `./device.sh play messages` | Plays one category's sound on the phone |
+| `./device.sh log` | Live decisions: `<package> ch=<channel> cat=<category> -> PLAY` or `skip:<reason>` |
+| `./device.sh status` | Shows the default sound and whether the listener is bound |
+| `./device.sh disable` | Puts back the previous default sound and revokes notification access |
+| `./device.sh uninstall` | `disable`, then removes the app |
 
-The app on the phone shows both status checks and a ▶ button per category, to learn the tones.
+## Privacy
 
-## Your own mapping and tones
-
-Copy `assets/categories.json` to `local/categories.json` and edit it; tones in `local/tones/<category>.wav`
-(or `.ogg`) replace the bundled ones. `local/` is git-ignored and laid over `assets/` by `./build.sh`.
-
-## Changing the mapping without a rebuild
-
-Push an edited copy; it is re-read on the next notification:
-
-```bash
-adb push assets/categories.json /sdcard/Android/data/dev.chakib.earcons/files/categories.json
-```
-
-Custom tones go in `/sdcard/Android/data/dev.chakib.earcons/files/tones/<category>.wav` (or `.ogg`).
-To give one channel its own category, add `"package/channelId"`; channel ids are printed by `./device.sh log`.
+Earcons has no internet permission. It reads which app sent a notification and how the system would
+treat it (channel, importance, flags), never what the notification says. The recent list on its screen
+is kept in memory only and is gone when the app restarts. It asks to see all installed apps
+(`QUERY_ALL_PACKAGES`) to show app names and to recognise games.
 
 ## Limits
 
-- If Android ever stops the listener, default-sound notifications are silent (they still vibrate) until it
-  reconnects. The app screen shows whether access is granted.
-- A notification-sound change made later in Settings undoes the silent default; run `./device.sh enable` again.
-- Glyph behaviour with the silent default was not checked.
-- Cases where Earcons may sound but the system would not: notifications an app marked silent through the
-  platform's `setSilent` (hidden flag), while another app holds exclusive audio focus (e.g. the Assistant
-  listening), during an insistent notification, after unsnoozing, and some repeat updates the system
-  quietened in testing for reasons not found. Pre-Android-8 apps' own sounds are not detected.
-  Calls are detected through the audio mode only, so a call that rings without changing it (some VoIP apps)
-  can still get a tone.
+- If Android ever stops Earcons, notifications that use the default sound are silent (they still vibrate)
+  until it reconnects. The app's status card shows this and has a Reconnect button.
+- Changing the notification sound in Settings later undoes the silent default, so you hear both sounds.
+  Run `./device.sh enable` again.
+- Earcons may sound where the system would not: notifications an app marked silent through a hidden
+  platform flag, while another app holds exclusive audio focus (an assistant listening), during an
+  insistent notification, after unsnoozing, and for some repeat updates the system quietened in testing
+  for reasons not found. Sounds that apps targeting Android 7 or older set per notification are not
+  detected. Calls are detected through the audio mode, so a VoIP app that rings without changing it can
+  still get a sound.
 - Not direct-boot aware: before the first unlock after a reboot, default-sound notifications are silent.
+- Developed and tested on a Nothing Phone (3); Glyph light behaviour with the silent default was not checked.
+
+## Development
+
+CI runs on every push: `uvx ruff format --check tools`, `uvx ruff check tools`,
+`python3 tools/check_config.py` (config and tones), and `./build.sh`, which compiles with
+`javac -Xlint:all -Werror`. Each run uploads the APK as an artifact. That APK is signed with a throwaway
+key, so installing it over a locally built one needs `./device.sh uninstall` first.
 
 ## License
 
-MIT
+[MIT](LICENSE)
